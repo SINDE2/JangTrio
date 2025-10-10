@@ -55,7 +55,7 @@ def main():
     print("Backward + step done.")
 
     # 샘플 저장 (원본, 스테고)
-    out_dir = "smoke_outputs"
+    out_dir = "../smoke_outputs"
     os.makedirs(out_dir, exist_ok=True)
     for i in range(B):
         save_tensor_as_image(x[i], os.path.join(out_dir, f"orig_{i}.png"))
