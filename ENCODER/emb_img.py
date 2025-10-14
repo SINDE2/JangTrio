@@ -1,13 +1,9 @@
 # embed_images.py
 import os, sys, glob, argparse, hashlib
-from typing import List
 import numpy as np
 from PIL import Image
 
 import torch
-import torch.nn.functional as F
-
-sys.path.append(os.path.join(os.path.dirname(__file__), "src"))
 from src.ENCDEC import WatermarkEncoder  # 디코더는 여기선 불필요
 
 # ---------- 유틸 ----------

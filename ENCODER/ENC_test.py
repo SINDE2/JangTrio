@@ -6,10 +6,6 @@ import torch.nn.functional as F
 from PIL import Image
 import numpy as np
 
-# 경로가 project/src/models 구조라면 아래처럼 import
-import sys
-sys.path.append(os.path.join(os.path.dirname(__file__), "src"))
-
 from src.ENCDEC import WatermarkEncoder, WatermarkDecoder
 
 def save_tensor_as_image(t: torch.Tensor, path: str):

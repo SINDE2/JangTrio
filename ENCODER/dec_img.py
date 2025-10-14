@@ -4,9 +4,7 @@ import numpy as np
 from PIL import Image
 
 import torch
-import torch.nn.functional as F
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "src"))
 from src.ENCDEC import WatermarkDecoder
 
 def load_image(path, size=256):
