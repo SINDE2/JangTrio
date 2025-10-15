@@ -9,9 +9,7 @@ from tqdm import tqdm
 
 from ENCDEC import WatermarkEncoder, WatermarkDecoder
 
-# ==========================
-# GPU & 재현성
-# ==========================
+# ===== GPU & reproducibility =====
 def set_reproducible(seed: int = 42):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     if torch.cuda.is_available():
@@ -21,35 +19,26 @@ def set_reproducible(seed: int = 42):
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Device:", DEVICE)
+# =================================
 
-# ==========================
-# 유틸
-# ==========================
+# ---------- utils ----------
 def pil_to_tensor01(img: Image.Image) -> torch.Tensor:
-    # PIL(RGB) -> torch.float32 [0,1], shape [3,H,W]
     arr = np.asarray(img).astype(np.float32) / 255.0
     arr = np.transpose(arr, (2,0,1))
     return torch.from_numpy(arr)
 
 def tensor01_to_pil(t: torch.Tensor) -> Image.Image:
-    # t: [3,H,W] in [0,1]
     arr = (t.detach().clamp(0,1).cpu().numpy()*255).astype(np.uint8)
     arr = np.transpose(arr, (1,2,0))
     return Image.fromarray(arr)
 
 def batch_psnr_avg_per_image(img: torch.Tensor, ref: torch.Tensor, eps: float = 1e-10) -> float:
-    """
-    PSNR 평균을 '샘플별 PSNR 산술평균'으로 계산 (권장 방식).
-    img/ref: [B,3,H,W] in [0,1]
-    """
     B = img.shape[0]
-    mse_per = ((img - ref) ** 2).view(B, -1).mean(dim=1)     # [B]
-    psnr_per = 10.0 * torch.log10(1.0 / (mse_per + eps))     # [B]
+    mse_per = ((img - ref) ** 2).view(B, -1).mean(dim=1)
+    psnr_per = 10.0 * torch.log10(1.0 / (mse_per + eps))
     return psnr_per.mean().item()
 
-# ==========================
-# 데이터셋
-# ==========================
+# ---------- dataset ----------
 class ImageFolderDataset(Dataset):
     def __init__(self, root: str, size: int = 256):
         self.paths = []
@@ -60,97 +49,89 @@ class ImageFolderDataset(Dataset):
         if not self.paths:
             raise FileNotFoundError(f"No images in {root}")
 
-    def __len__(self):
-        return len(self.paths)
+    def __len__(self): return len(self.paths)
 
     def __getitem__(self, idx: int) -> torch.Tensor:
         p = self.paths[idx]
         img = Image.open(p).convert("RGB").resize((self.size, self.size), Image.BICUBIC)
-        return pil_to_tensor01(img)  # [3,H,W] in [0,1]
+        return pil_to_tensor01(img)
 
-# ==========================
-# 노이즈(공격)
-# ==========================
+# ---------- noise ops ----------
 def jpeg_compress_decompress(x: torch.Tensor, qmin=50, qmax=95) -> torch.Tensor:
-    """학습용 랜덤 JPEG(재현성보다 다양성)"""
-    B = x.shape[0]
-    out = []
+    B = x.shape[0]; out = []
     for i in range(B):
         pil = tensor01_to_pil(x[i])
         q = random.randint(qmin, qmax)
         buf = io.BytesIO()
         pil.save(buf, format="JPEG", quality=q, optimize=True)
         buf.seek(0)
-        pil2 = Image.open(buf).convert("RGB")
-        out.append(pil_to_tensor01(pil2))
+        out.append(pil_to_tensor01(Image.open(buf).convert("RGB")))
     return torch.stack(out, dim=0).to(x.device)
 
-def jpeg_compress_decompress_fixed(x: torch.Tensor, quality: int = 75) -> torch.Tensor:
-    """검증용 고정 JPEG 품질(재현성 보장)"""
-    B = x.shape[0]
-    out = []
+def jpeg_fixed(x: torch.Tensor, quality: int = 75) -> torch.Tensor:
+    B = x.shape[0]; out = []
     for i in range(B):
         pil = tensor01_to_pil(x[i])
         buf = io.BytesIO()
         pil.save(buf, format="JPEG", quality=int(quality), optimize=True)
         buf.seek(0)
-        pil2 = Image.open(buf).convert("RGB")
-        out.append(pil_to_tensor01(pil2))
+        out.append(pil_to_tensor01(Image.open(buf).convert("RGB")))
     return torch.stack(out, dim=0).to(x.device)
 
 def random_resize(x: torch.Tensor, scale_min=0.7, scale_max=1.0) -> torch.Tensor:
-    B, C, H, W = x.shape
-    out = []
+    B, _, H, W = x.shape; out=[]
     for i in range(B):
         s = random.uniform(scale_min, scale_max)
-        new_h, new_w = max(8, int(H*s)), max(8, int(W*s))
-        pil = tensor01_to_pil(x[i]).resize((new_w, new_h), Image.BICUBIC).resize((W, H), Image.BICUBIC)
+        nh, nw = max(8, int(H*s)), max(8, int(W*s))
+        pil = tensor01_to_pil(x[i]).resize((nw, nh), Image.BICUBIC).resize((W, H), Image.BICUBIC)
         out.append(pil_to_tensor01(pil))
     return torch.stack(out, dim=0).to(x.device)
 
-def random_blur(x: torch.Tensor, sigma_min=0.0, sigma_max=1.2) -> torch.Tensor:
-    B = x.shape[0]
-    out = []
+def random_blur(x: torch.Tensor, smin=0.0, smax=1.2) -> torch.Tensor:
+    B = x.shape[0]; out=[]
     for i in range(B):
         pil = tensor01_to_pil(x[i])
-        sigma = random.uniform(sigma_min, sigma_max)
+        sigma = random.uniform(smin, smax)
         if sigma > 0.01:
             pil = pil.filter(ImageFilter.GaussianBlur(radius=sigma))
         out.append(pil_to_tensor01(pil))
     return torch.stack(out, dim=0).to(x.device)
 
-def noise_layer(x: torch.Tensor) -> torch.Tensor:
-    """학습용: 최소 1개 이상 노이즈 적용 보장"""
-    candidates = []
-    if random.random() < 0.8: candidates.append(lambda t: jpeg_compress_decompress(t, 50, 95))
-    if random.random() < 0.5: candidates.append(lambda t: random_resize(t, 0.6, 1.0))
-    if random.random() < 0.5: candidates.append(lambda t: random_blur(t, 0.0, 1.2))
+# 커리큘럼 노이즈: epoch에 따라 강도/종류 변화 + 최소 1개 보장
+def noise_layer(x: torch.Tensor, epoch: int) -> torch.Tensor:
+    ops = []
+    if epoch <= 5:
+        ops.append(lambda t: jpeg_compress_decompress(t, 80, 95))  # 약한 JPEG만
+    elif epoch <= 10:
+        ops.append(lambda t: jpeg_compress_decompress(t, 70, 95))
+        if random.random() < 0.4: ops.append(lambda t: random_resize(t, 0.8, 1.0))
+    else:
+        if random.random() < 0.8: ops.append(lambda t: jpeg_compress_decompress(t, 50, 95))
+        if random.random() < 0.5: ops.append(lambda t: random_resize(t, 0.6, 1.0))
+        if random.random() < 0.5: ops.append(lambda t: random_blur(t, 0.0, 1.2))
 
-    if len(candidates) == 0:  # 최소 1개 보장
-        candidates.append(lambda t: jpeg_compress_decompress(t, 70, 95))
-
-    random.shuffle(candidates)
-    k = random.randint(1, len(candidates))  # 1~N개 적용
+    if len(ops) == 0:
+        ops.append(lambda t: jpeg_compress_decompress(t, 85, 95))
+    random.shuffle(ops)
+    k = random.randint(1, len(ops))
     y = x
-    for op in candidates[:k]:
+    for op in ops[:k]:
         y = op(y)
     return y
 
-# ==========================
-# 학습/검증
-# ==========================
-def make_bits(batch: int, K: int, device) -> torch.Tensor:
-    return torch.randint(0, 2, (batch, K), device=device).float()
+# ---------- train / eval ----------
+def make_bits(B: int, K: int, device) -> torch.Tensor:
+    return torch.randint(0,2,(B,K), device=device).float()
 
-def train_one_epoch(enc, dec, loader, opt, device, K, lambda_img=1.0, lambda_msg=1.0):
+def train_one_epoch(enc, dec, loader, opt, device, K, lambda_img, lambda_msg, epoch, grad_clip=None):
     enc.train(); dec.train()
     total_img = 0.0; total_msg = 0.0
-    for x in tqdm(loader, desc="train", leave=False):
+    for x in tqdm(loader, desc=f"train", leave=False):
         x = x.to(device, non_blocking=True)
-        m = make_bits(x.size(0), K, device)        # [B,K]
-        x_hat = enc(x, m)                           # stego
-        y = noise_layer(x_hat)                      # 공격 적용
-        logits = dec(y)                             # [B,K]
+        m = make_bits(x.size(0), K, device)
+        x_hat = enc(x, m)
+        y = noise_layer(x_hat, epoch)
+        logits = dec(y)
 
         loss_img = F.l1_loss(x_hat, x)
         loss_msg = F.binary_cross_entropy_with_logits(logits, m)
@@ -158,89 +139,98 @@ def train_one_epoch(enc, dec, loader, opt, device, K, lambda_img=1.0, lambda_msg
 
         opt.zero_grad()
         loss.backward()
+        if grad_clip is not None:
+            torch.nn.utils.clip_grad_norm_(list(enc.parameters())+list(dec.parameters()), grad_clip)
         opt.step()
 
         total_img += loss_img.item() * x.size(0)
         total_msg += loss_msg.item() * x.size(0)
-
     n = len(loader.dataset)
     return total_img/n, total_msg/n
 
 @torch.no_grad()
-def evaluate(enc, dec, loader, device, K, th=0.5, q_eval: int = 75):
-    """검증: JPEG 품질 '고정' + PSNR 샘플 평균"""
+def evaluate(enc, dec, loader, device, K, q_eval: int, th: float):
     enc.eval(); dec.eval()
-    total_ber = 0.0; total_psnr = 0.0; count = 0
-    for x in tqdm(loader, desc="val", leave=False):
+    total_ber=0.0; total_psnr=0.0; n=0
+    for x in tqdm(loader, desc=f"val@Q{q_eval}", leave=False):
         x = x.to(device, non_blocking=True)
         m = make_bits(x.size(0), K, device)
         x_hat = enc(x, m)
-        y = jpeg_compress_decompress_fixed(x_hat, quality=q_eval)  # 고정 품질
+        y = jpeg_fixed(x_hat, quality=q_eval)
         logits = dec(y)
         probs = torch.sigmoid(logits)
         pred = (probs > th).float()
-
         ber = (pred != m).float().mean().item()
         psnr_avg = batch_psnr_avg_per_image(x_hat, x)
-
-        total_ber  += ber  * x.size(0)
+        total_ber  += ber * x.size(0)
         total_psnr += psnr_avg * x.size(0)
-        count      += x.size(0)
-    return total_psnr / count, total_ber / count
+        n += x.size(0)
+    return total_psnr/n, total_ber/n
 
-# ==========================
-# 메인
-# ==========================
+# ---------- main ----------
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--train_dir", required=True)
-    ap.add_argument("--val_dir", required=True)
-    ap.add_argument("--out_dir", default="outputs")
-    ap.add_argument("--epochs", type=int, default=5)
-    ap.add_argument("--batch", type=int, default=8)
-    ap.add_argument("--size", type=int, default=256)
-    ap.add_argument("--bits", type=int, default=64)
-    ap.add_argument("--lr", type=float, default=1e-4)
-    ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--q_eval", type=int, default=75, help="검증용 JPEG 고정 품질(예: 95/75/50)")
+    ap.add_argument("--val_dir",   required=True)
+    ap.add_argument("--out_dir",   default="outputs")
+    ap.add_argument("--epochs",    type=int, default=20)
+    ap.add_argument("--batch",     type=int, default=8)
+    ap.add_argument("--size",      type=int, default=256)
+    ap.add_argument("--bits",      type=int, default=64)
+    ap.add_argument("--lr",        type=float, default=1e-4)
+    ap.add_argument("--seed",      type=int, default=42)
+
+    # ★ 하이퍼 CLI 노출
+    ap.add_argument("--lambda_img", type=float, default=0.5)
+    ap.add_argument("--lambda_msg", type=float, default=1.5)
+    ap.add_argument("--q_eval",     type=int,   default=75)      # 고정 JPEG 품질
+    ap.add_argument("--th",         type=float, default=0.5)     # 디코더 threshold
+    ap.add_argument("--delta_init", type=float, default=0.10)    # 초기 delta_scale
+    ap.add_argument("--delta_min",  type=float, default=0.05)    # 최소 delta_scale
+    ap.add_argument("--delta_decay",type=float, default=0.002)   # 에폭당 감소량
+    ap.add_argument("--grad_clip",  type=float, default=1.0)
     args = ap.parse_args()
 
     set_reproducible(args.seed)
-    os.makedirs(os.path.join(args.out_dir, "ckpts"), exist_ok=True)
-    os.makedirs(os.path.join(args.out_dir, "samples"), exist_ok=True)
+    os.makedirs(os.path.join(args.out_dir,"ckpts"), exist_ok=True)
 
     # 데이터
     train_ds = ImageFolderDataset(args.train_dir, size=args.size)
     val_ds   = ImageFolderDataset(args.val_dir,   size=args.size)
-    train_dl = DataLoader(train_ds, batch_size=args.batch, shuffle=True,
-                          num_workers=2, pin_memory=True)
-    val_dl   = DataLoader(val_ds,   batch_size=args.batch, shuffle=False,
-                          num_workers=2, pin_memory=True)
+    train_dl = DataLoader(train_ds, batch_size=args.batch, shuffle=True,  num_workers=2, pin_memory=True)
+    val_dl   = DataLoader(val_ds,   batch_size=args.batch, shuffle=False, num_workers=2, pin_memory=True)
 
     # 모델
-    enc = WatermarkEncoder(msg_bits=args.bits, base_ch=32, msg_injection="concat", residual=True).to(DEVICE)
+    enc = WatermarkEncoder(msg_bits=args.bits, base_ch=32, msg_injection="concat",
+                           residual=True, delta_scale=args.delta_init).to(DEVICE)
     dec = WatermarkDecoder(msg_bits=args.bits, base_ch=32, use_se=True).to(DEVICE)
-
     opt = torch.optim.AdamW(list(enc.parameters())+list(dec.parameters()), lr=args.lr)
 
     best_ber = 1.0
     for epoch in range(1, args.epochs+1):
-        tr_img, tr_msg = train_one_epoch(enc, dec, train_dl, opt, DEVICE, args.bits)
-        val_psnr, val_ber = evaluate(enc, dec, val_dl, DEVICE, args.bits, th=0.5, q_eval=args.q_eval)
+        # ★ delta 스케줄: 초반 세게 → 점점 낮춤
+        enc.delta_scale = max(args.delta_min, args.delta_init - args.delta_decay * epoch)
 
-        print(f"[{epoch:02d}] train L_img={tr_img:.4f} L_msg={tr_msg:.4f} | "
+        tr_img, tr_msg = train_one_epoch(
+            enc, dec, train_dl, opt, DEVICE, args.bits,
+            lambda_img=args.lambda_img, lambda_msg=args.lambda_msg,
+            epoch=epoch, grad_clip=args.grad_clip
+        )
+        val_psnr, val_ber = evaluate(enc, dec, val_dl, DEVICE, args.bits, q_eval=args.q_eval, th=args.th)
+
+        print(f"[{epoch:02d}] delta={enc.delta_scale:.3f} | "
+              f"train L_img={tr_img:.6f} L_msg={tr_msg:.4f} | "
               f"val@Q{args.q_eval} PSNR={val_psnr:.2f}dB BER={val_ber:.4f}")
 
-        # 체크포인트 저장(매 epoch)
-        ckpt_path = os.path.join(args.out_dir, "ckpts", f"epoch{epoch:02d}.pt")
-        torch.save({"encoder": enc.state_dict(), "decoder": dec.state_dict()}, ckpt_path)
+        # 저장
+        ckpt = {"encoder": enc.state_dict(), "decoder": dec.state_dict(),
+                "epoch": epoch, "best_ber": best_ber, "cfg": vars(args)}
+        torch.save(ckpt, os.path.join(args.out_dir,"ckpts", f"epoch{epoch:02d}.pt"))
 
-        # best 기준(최저 BER) 갱신 시 best.pt 저장
         if val_ber < best_ber:
             best_ber = val_ber
-            best_path = os.path.join(args.out_dir, "ckpts", "best.pt")
-            torch.save({"encoder": enc.state_dict(), "decoder": dec.state_dict()}, best_path)
-            print(f"  ↳ saved best -> {best_path} (BER={best_ber:.4f})")
+            torch.save(ckpt, os.path.join(args.out_dir,"ckpts","best.pt"))
+            print(f"  ↳ new best saved (BER={best_ber:.4f})")
 
     print("Done.")
 
