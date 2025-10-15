@@ -1,10 +1,10 @@
 # embed_images.py
-import os, sys, glob, argparse, hashlib
+import os, glob, argparse, hashlib
 import numpy as np
 from PIL import Image
 
 import torch
-from src.ENCDEC import WatermarkEncoder  # 디코더는 여기선 불필요
+from ENCDEC import WatermarkEncoder  # 디코더는 여기선 불필요
 
 # ---------- 유틸 ----------
 def load_image(path, size=256):

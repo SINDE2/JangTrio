@@ -1,11 +1,11 @@
 # decode_images.py
-import os, sys, glob, argparse
+import os, glob, argparse
 import numpy as np
 from PIL import Image
 
 import torch
 
-from src.ENCDEC import WatermarkDecoder
+from ENCDEC import WatermarkDecoder
 
 def load_image(path, size=256):
     img = Image.open(path).convert("RGB").resize((size, size), Image.BICUBIC)

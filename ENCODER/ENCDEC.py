@@ -1,7 +1,6 @@
-from typing import Literal, Optional
+from typing import Literal
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 from blocks import ConvBNAct, DownBlock, UpBlock, SEBlock, FiLM
 

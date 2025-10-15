@@ -7,7 +7,7 @@ import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from tqdm import tqdm
 
-from src.ENCDEC import WatermarkEncoder, WatermarkDecoder
+from ENCDEC import WatermarkEncoder, WatermarkDecoder
 
 # ==========================
 # GPU & 재현성

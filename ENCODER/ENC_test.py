@@ -6,7 +6,7 @@ import torch.nn.functional as F
 from PIL import Image
 import numpy as np
 
-from src.ENCDEC import WatermarkEncoder, WatermarkDecoder
+from ENCDEC import WatermarkEncoder, WatermarkDecoder
 
 def save_tensor_as_image(t: torch.Tensor, path: str):
     # t: [3,H,W] in [0,1]
