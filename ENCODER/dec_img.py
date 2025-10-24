@@ -1,5 +1,5 @@
 # decode_images.py
-import os, glob, argparse
+import os, sys, glob, argparse
 import numpy as np
 from PIL import Image
 

@@ -1,5 +1,5 @@
 # embed_images.py
-import os, glob, argparse, hashlib
+import os, sys, glob, argparse, hashlib
 import numpy as np
 from PIL import Image
 
