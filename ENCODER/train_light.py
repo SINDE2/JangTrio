@@ -2,13 +2,14 @@
 import os, glob, argparse, io, random
 import numpy as np
 from PIL import Image, ImageFilter
+from pathlib import Path
 
 import torch
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from tqdm import tqdm
 
-from src.ENCDEC import WatermarkEncoder, WatermarkDecoder
+from ENCDEC import WatermarkEncoder, WatermarkDecoder
 
 # ===== GPU & reproducibility =====
 def set_reproducible(seed: int = 42):
@@ -41,14 +42,17 @@ def batch_psnr_avg_per_image(img: torch.Tensor, ref: torch.Tensor, eps: float = 
 
 # ---------- dataset ----------
 class ImageFolderDataset(Dataset):
-    def __init__(self, root: str, size: int = 256):
-        self.paths = []
-        for ext in ("*.png","*.jpg","*.jpeg","*.bmp","*.webp"):
-            self.paths += glob.glob(os.path.join(root, ext))
-        self.paths = sorted(self.paths)
+    def __init__(self, root: str, size: int = 256, recursive: bool = False):
+        p = Path(root)
+        exts = {".png",".jpg",".jpeg",".bmp",".webp",".tif",".tiff"}
+        if recursive:
+            files = [f for f in p.rglob("*") if f.suffix.lower() in exts]
+        else:
+            files = [f for f in p.iterdir() if f.suffix.lower() in exts]
+        self.paths = sorted([str(f) for f in files])
         self.size = size
         if not self.paths:
-            raise FileNotFoundError(f"No images in {root}")
+            raise FileNotFoundError(f"No images in {root} (found 0 files)")
 
     def __len__(self): return len(self.paths)
 
@@ -204,6 +208,11 @@ def main():
 
     # 데이터
     train_ds = ImageFolderDataset(args.train_dir, size=args.size)
+    print("TRAIN DIR:", args.train_dir)
+    print("train dataset size:", len(train_ds))
+    print("sample files (first 50):")
+    for i, p in enumerate(train_ds.paths[:50]):
+        print(f"  {i:02d}: {p}")
     val_ds   = ImageFolderDataset(args.val_dir,   size=args.size)
     train_dl = DataLoader(train_ds, batch_size=args.batch, shuffle=True,  num_workers=2, pin_memory=True)
     val_dl   = DataLoader(val_ds,   batch_size=args.batch, shuffle=False, num_workers=2, pin_memory=True)

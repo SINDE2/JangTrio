@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .blocks import ConvBNAct, DownBlock, UpBlock, SEBlock, FiLM
+from blocks import ConvBNAct, DownBlock, UpBlock, SEBlock, FiLM
 
 
 def _gaussian2d(ksize: int, sigma: float, device=None, dtype=None) -> torch.Tensor:
