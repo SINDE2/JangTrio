@@ -33,7 +33,7 @@ def split_dataset(root_dir, train_split=0.8, val_split=0.1, train_transform=None
     if not all_image_paths:
         # This will now clearly indicate if no images were found
         raise FileNotFoundError(f"No images found in the specified directory: {root_dir}")
-    
+
     print(f"Found a total of {len(all_image_paths)} images.")
 
     # Determine split sizes
@@ -47,7 +47,7 @@ def split_dataset(root_dir, train_split=0.8, val_split=0.1, train_transform=None
     # A simpler way is to split the list of paths first.
     import random
     random.shuffle(all_image_paths)
-    
+
     train_paths = all_image_paths[:train_size]
     val_paths = all_image_paths[train_size : train_size + val_size]
     test_paths = all_image_paths[train_size + val_size :]
@@ -56,7 +56,7 @@ def split_dataset(root_dir, train_split=0.8, val_split=0.1, train_transform=None
     train_dataset = CustomDataset(train_paths, transform=train_transform)
     val_dataset = CustomDataset(val_paths, transform=test_transform)
     test_dataset = CustomDataset(test_paths, transform=test_transform)
-    
+
     print(f"Dataset split complete: Train={len(train_dataset)}, Val={len(val_dataset)}, Test={len(test_dataset)}")
-    
+
     return train_dataset, val_dataset, test_dataset
