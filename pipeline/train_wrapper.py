@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from base import run_faceswap
+from .base import run_faceswap
 
 
 def run_train(
@@ -55,7 +55,7 @@ def run_train(
         "-B", str(data_B),
         "-m", str(model_dir),
         "-t", model_type,
-        "-bs", str(batch_size),
+        "--batch-size", str(batch_size),
         "--save-interval", str(saver_interval),
     ]
 

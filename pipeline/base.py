@@ -53,6 +53,8 @@ def run_faceswap(
             stderr=subprocess.STDOUT,
             text=True,
             bufsize=1,
+            encoding="utf-8",  # ★ 추가
+            errors="replace",  # ★ 추가(깨지는 문자 있으면 � 로 대체)
         )
     except OSError as e:
         raise FaceswapError(f"faceswap 실행 실패: {e}") from e

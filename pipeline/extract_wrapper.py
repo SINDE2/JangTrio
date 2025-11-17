@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from base import run_faceswap   # ← 이 줄만 맞으면 됨
+from .base import run_faceswap   # ← 이 줄만 맞으면 됨
 
 
 def run_extract(
