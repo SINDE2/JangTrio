@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from .base import run_faceswap
+from base import run_faceswap
 
 
 def run_train(

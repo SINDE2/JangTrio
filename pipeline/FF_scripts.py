@@ -4,9 +4,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from pipeline.extract_wrapper import run_extract
-from pipeline.train_wrapper import run_train
-from pipeline.convert_wrapper import run_convert
+from extract_wrapper import run_extract
+from train_wrapper import run_train
+from convert_wrapper import run_convert
 
 
 def parse_args() -> argparse.Namespace:
