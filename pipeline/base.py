@@ -11,7 +11,7 @@ from typing import Iterable, Mapping, Optional
 # JangTrio/
 #   external/
 #     faceswap/
-FACESWAP_ROOT = Path(__file__).resolve().parents[1].parent / "external" / "faceswap"
+FACESWAP_ROOT = Path(__file__).resolve().parents[1] / "external" / "faceswap"
 FACESWAP_ENTRY = FACESWAP_ROOT / "faceswap.py"
 
 
