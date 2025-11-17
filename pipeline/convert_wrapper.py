@@ -12,7 +12,7 @@ def run_convert(
     output_dir: str | Path,
     model_dir: str | Path,
     *,
-    writer: str = "ffmpeg",
+    writer: str = "image",
     mask_type: str = "none",
     blur_size: int = 0,
     filter_gpus: Optional[str] = None,
