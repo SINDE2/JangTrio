@@ -38,30 +38,46 @@ def run_faceswap(
 
     cmd = [sys.executable, str(FACESWAP_ENTRY), *list(args)]
 
+    # 기본 환경변수에 추가 env 적용
     env = os.environ.copy()
     if env_extra:
         env.update(env_extra)
 
     try:
-        proc = subprocess.run(
+        # 실시간 로그를 보기 위해 run 대신 Popen 사용
+        proc = subprocess.Popen(
             cmd,
             cwd=str(FACESWAP_ROOT),
             env=env,
-            check=False,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
+            bufsize=1,
         )
     except OSError as e:
         raise FaceswapError(f"faceswap 실행 실패: {e}") from e
+
+    output_lines: list[str] = []
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        # faceswap 쪽 로그를 그대로 터미널에 뿌려줌
+        print(f"[faceswap] {line}", end="")
+        output_lines.append(line)
+
+    proc.wait()
 
     if check and proc.returncode != 0:
         msg = (
             f"faceswap 실행 실패 (returncode={proc.returncode})\n"
             f"CMD: {' '.join(cmd)}\n"
-            f"STDOUT:\n{proc.stdout}\n"
-            f"STDERR:\n{proc.stderr}\n"
+            "OUTPUT:\n" + "".join(output_lines)
         )
         raise FaceswapError(msg)
 
-    return proc
+    # subprocess.run 과 비슷한 형태로 반환
+    return subprocess.CompletedProcess(
+        cmd,
+        proc.returncode,
+        "".join(output_lines),
+        "",
+    )

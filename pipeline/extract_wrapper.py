@@ -14,7 +14,7 @@ def run_extract(
     detector: str = "s3fd",
     aligner: str = "fan",
     resize: Optional[int] = None,
-    mask_type: str = "none",
+    mask_type: Optional[str] = None,
     filter_gpus: Optional[str] = None,
 ) -> None:
     in_dir = Path(input_dir).resolve()
@@ -27,11 +27,13 @@ def run_extract(
         "-o", str(out_dir),
         "-D", detector,
         "-A", aligner,
-        "-m", mask_type,
     ]
 
+    if mask_type and mask_type.lower() != "none":
+        args += ["-M", mask_type]
+
     if resize is not None:
-        args += ["-s", str(resize)]
+        args += ["-z", str(resize)]
 
     env_extra = {}
     if filter_gpus is not None:
