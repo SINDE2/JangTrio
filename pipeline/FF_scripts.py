@@ -140,7 +140,7 @@ def main() -> None:
 
     print("=== [3/3] CONVERT - A 프레임에 B 얼굴 합성 ===")
     run_convert(
-        input_dir=a_frames,
+        input_dir=a_frames, # 배경 프레임 선택 옵션(a_frames = a를 배경으로 b의 얼굴을 합성, 반대 동일)
         output_dir=convert_out,
         model_dir=model_dir,
         writer="opencv",
