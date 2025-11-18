@@ -9,7 +9,6 @@ from .train_wrapper import run_train
 from .convert_wrapper import run_convert
 
 
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Faceswap EXTRACT → TRAIN → CONVERT 파이프라인 (JangTrio용)")
 
@@ -37,11 +36,33 @@ def parse_args() -> argparse.Namespace:
              "(지정 안 하면 <workspace>/models/jang_model 사용)",
     )
 
+    # ★ 새로 추가: 이미 추출해둔 얼굴 디렉토리 직접 지정 (only-convert 때 유용)
+    parser.add_argument(
+        "--a-extract",
+        type=str,
+        default=None,
+        help="이미 EXTRACT된 A 얼굴 디렉토리 (지정 안 하면 <workspace>/extracted/A 사용)",
+    )
+    parser.add_argument(
+        "--b-extract",
+        type=str,
+        default=None,
+        help="이미 EXTRACT된 B 얼굴 디렉토리 (지정 안 하면 <workspace>/extracted/B 사용)",
+    )
+
     # ★ 이전에 만든 옵션: convert만 실행할 때
     parser.add_argument(
         "--only-convert",
         action="store_true",
         help="이미 EXTRACT/TRAIN이 끝난 상태에서 CONVERT 단계만 실행할 때 사용",
+    )
+
+    parser.add_argument(
+        "--mask-type",
+        type=str,
+        default="extended",  # ★ 기본값을 extended로 변경
+        help="convert 단계에서 사용할 마스크 타입 "
+             "(예: extended, components, none 등. 기본: extended)",
     )
 
     return parser.parse_args()
@@ -56,8 +77,16 @@ def main() -> None:
     a_frames = Path(args.a_frames).resolve()
     b_frames = Path(args.b_frames).resolve()
 
-    a_extract = workspace / "extracted" / "A"
-    b_extract = workspace / "extracted" / "B"
+    # ★ A/B extract 디렉토리는 항상 정해 두기
+    if args.a_extract is not None:
+        a_extract = Path(args.a_extract).resolve()
+    else:
+        a_extract = workspace / "extracted" / "A"
+
+    if args.b_extract is not None:
+        b_extract = Path(args.b_extract).resolve()
+    else:
+        b_extract = workspace / "extracted" / "B"
 
     # ★ CLI에서 모델 디렉토리 지정 가능
     if args.model_dir is not None:
@@ -100,21 +129,28 @@ def main() -> None:
     else:
         print("=== [ONLY CONVERT 모드] EXTRACT/TRAIN 단계는 건너뜁니다 ===")
         print(f"사용할 모델 디렉토리: {model_dir}")
+        print(f"사용할 A 추출 얼굴 디렉토리: {a_extract}")
+        print(f"사용할 B 추출 얼굴 디렉토리: {b_extract}")
 
-    print("=== [3/3] CONVERT - B 프레임에 A 얼굴 합성 ===")
+        # 선택: 안전하게 체크하고 싶으면 exists 검사 추가
+        if not a_extract.exists():
+            print(f"[경고] A 추출 디렉토리가 존재하지 않습니다: {a_extract}")
+        if not b_extract.exists():
+            print(f"[경고] B 추출 디렉토리가 존재하지 않습니다: {b_extract}")
+
+    print("=== [3/3] CONVERT - A 프레임에 B 얼굴 합성 ===")
     run_convert(
-        input_dir=b_frames,
+        input_dir=a_frames,
         output_dir=convert_out,
         model_dir=model_dir,
         writer="opencv",
-        mask_type="none",
+        mask_type=args.mask_type,  # 여기 그대로
         blur_size=0,
         filter_gpus=args.gpu,
     )
 
     print("=== 완료! ===")
     print(f"변환된 프레임/영상 출력 폴더: {convert_out}")
-
 
 
 if __name__ == "__main__":

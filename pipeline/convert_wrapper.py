@@ -8,15 +8,16 @@ from .base import run_faceswap
 
 
 def run_convert(
-    input_dir: str | Path,
-    output_dir: str | Path,
-    model_dir: str | Path,
-    *,
-    writer: str = "image",
-    mask_type: str = "none",
-    blur_size: int = 0,
-    filter_gpus: Optional[str] = None,
-) -> None:
+    input_dir,
+    output_dir,
+    model_dir,
+    a_extract_dir=None,
+    b_extract_dir=None,
+    writer="opencv",
+    mask_type="none",
+    blur_size=0,
+    filter_gpus=None,
+):
     """
     Faceswap CONVERT 래퍼.
 
