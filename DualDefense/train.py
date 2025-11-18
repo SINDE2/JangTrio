@@ -21,8 +21,8 @@ from facenet_pytorch import InceptionResnetV1
 def main():
     # --- ★★★ 사용자님 서버 경로로 수정 ★★★ ---
     # lfw-deepfunneled 폴더가 두 번 중첩된 경로를 정확히 지정
-    A_PATH = '/data/dohyeon/ada_0/lfw-deepfunneled/lfw-deepfunneled/'
-    CAGE_PATH = '/data/dohyeon/ada_0/lfw-deepfunneled/lfw-deepfunneled/'
+    A_PATH = '/data/dohyeon/ada_0/train/'
+    CAGE_PATH = '/data/dohyeon/ada_0/train/'
     SAVE_PATH = './save/' # 결과물은 현재 폴더에 저장
     # ----------------------------------
 
