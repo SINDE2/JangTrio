@@ -8,11 +8,6 @@
 
 <em>Defend Digital Media with Invisible, Traceable Watermarks</em>
 
-<!-- BADGES -->
-<img src="https://img.shields.io/github/last-commit/SINDE2/JangTrio?style=flat&logo=git&logoColor=white&color=0080ff" alt="last-commit">
-<img src="https://img.shields.io/github/languages/top/SINDE2/JangTrio?style=flat&color=0080ff" alt="repo-top-language">
-<img src="https://img.shields.io/github/languages/count/SINDE2/JangTrio?style=flat&color=0080ff" alt="repo-language-count">
-
 <em>Built with the tools and technologies:</em>
 
 <img src="https://img.shields.io/badge/Markdown-000000.svg?style=flat&logo=Markdown&logoColor=white" alt="Markdown">
