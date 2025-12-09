@@ -4,19 +4,6 @@
 
 ---
 
-## 📌 사용 기술 스택
-
-<p>
-  <img src="https://img.shields.io/badge/Markdown-000000.svg?style=flat&logo=Markdown&logoColor=white" />
-  <img src="https://img.shields.io/badge/Python-3776AB.svg?style=flat&logo=Python&logoColor=white" />
-  <img src="https://img.shields.io/badge/TensorFlow-FF6F00.svg?style=flat&logo=TensorFlow&logoColor=white" />
-  <img src="https://img.shields.io/badge/scikitlearn-F7931E.svg?style=flat&logo=scikit-learn&logoColor=white" />
-  <img src="https://img.shields.io/badge/NumPy-013243.svg?style=flat&logo=NumPy&logoColor=white" />
-  <img src="https://img.shields.io/badge/tqdm-FFC107.svg?style=flat&logo=tqdm&logoColor=black" />
-</p>
-
----
-
 ## 📘 프로젝트 개요
 
 **JangTrio**는 딥페이크 환경에서 다음 세 가지 과정을 하나의 프로젝트에서 실험할 수 있도록 구성된 연구용 프레임워크입니다.
