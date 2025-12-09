@@ -189,11 +189,9 @@ python test_fs.py --data-root <evalset> --checkpoint <ckpt>
 
 ## 🧷 테스트
 
-현재는 스크립트 기반 수동 테스트를 사용합니다.
 <img width="160" height="160" alt="encoded_0007_01" src="https://github.com/user-attachments/assets/2905a02d-7a02-4a78-837c-3e29f75d2642" />
 <img width="160" height="160" alt="encoded_0429_01" src="https://github.com/user-attachments/assets/9e1c41dc-b486-49b8-a1c4-1422c894e636" />
 
-pytest 기반 자동 테스트는 향후 추가 예정입니다.
 
 ---
 
