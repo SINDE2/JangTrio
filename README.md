@@ -190,19 +190,12 @@ python test_fs.py --data-root <evalset> --checkpoint <ckpt>
 ## 🧷 테스트
 
 현재는 스크립트 기반 수동 테스트를 사용합니다.
+<img width="160" height="160" alt="encoded_0007_01" src="https://github.com/user-attachments/assets/2905a02d-7a02-4a78-837c-3e29f75d2642" />
+<img width="160" height="160" alt="encoded_0429_01" src="https://github.com/user-attachments/assets/9e1c41dc-b486-49b8-a1c4-1422c894e636" />
 
 pytest 기반 자동 테스트는 향후 추가 예정입니다.
 
 ---
 
-## 🧭 향후 계획
-
-* FaceSwap ↔ DualDefense 전체 파이프라인 자동화
-* 다양한 공격에 대한 강인성 실험 확대
-* 딥페이크 탐지 모델 연동
-* 실험 결과 자동 분석 도구 제작
-* 한글/영문 README 분리
-
----
 
 [⬆ 맨 위로 이동](#jangtrio)
