@@ -1,6 +1,3 @@
-# JangTrio
-2025-2학기 프로젝트학기제
-미세노이즈 기반 워터마킹을 활용한 딥페이크 예방 및 추적
 <div id="top">
 
 <!-- HEADER STYLE: CLASSIC -->
