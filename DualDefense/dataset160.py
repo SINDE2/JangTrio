@@ -58,5 +58,3 @@ def split_dataset(root_dir, train_split=0.8, val_split=0.1, train_transform=None
     test_dataset = CustomDataset(test_paths, transform=test_transform)
 
     print(f"Dataset split complete: Train={len(train_dataset)}, Val={len(val_dataset)}, Test={len(test_dataset)}")
-
-    return train_dataset, val_dataset, test_dataset
