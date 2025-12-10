@@ -50,9 +50,9 @@ def main():
     parser = argparse.ArgumentParser(description='DualDefense Training')
     parser.add_argument('--batch_size', default=16, type=int, help='batch size')
     parser.add_argument('--lr', default=0.00005, type=float, help='learning rate')
-    parser.add_argument('--epoch', default=50, type=int, help='epochs')
-    parser.add_argument('--start_decode', default=5, type=int, help='epoch to start training decoder')
-    parser.add_argument('--message_size', default=15, type=int, help='msg size')
+    parser.add_argument('--epoch', default=2500, type=int, help='epochs')
+    parser.add_argument('--start_decode', default=31, type=int, help='epoch to start training decoder')
+    parser.add_argument('--message_size', default=30, type=int, help='msg size')
     # --- ★★★ 0번 GPU를 기본값으로 설정 ★★★ ---
     parser.add_argument('--gpus', default='0', type=str, help='id of gpus to use')
     args = parser.parse_args()

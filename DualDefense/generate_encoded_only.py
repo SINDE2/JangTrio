@@ -70,7 +70,7 @@ class FlatImageDataset(Dataset):
 
 # --- 3. 모델 로드 ---
 print(f"Loading model from {LOAD_PATH}")
-model = DualDefense(15, in_channels=3, device=device)
+model = DualDefense(30, in_channels=3, device=device)
 
 try:
     model.encoder.load_state_dict(torch.load(LOAD_PATH)['encoder'], strict=False)
@@ -127,7 +127,7 @@ for image_batch, relative_path_batch in tqdm(loader, desc=f"Encoding {len(datase
         save_path = os.path.join(final_output_dir, f"encoded_{base_name}.png")
 
         # 워터마크 삽입 (Encode)
-        message = torch.randint(0, 2, (1, 15), dtype=torch.float).to(device)
+        message = torch.randint(0, 2, (1, 30), dtype=torch.float).to(device)
         encoded_image = model.encode(original_image, message)
 
         # 6. 최종 경로에 저장
